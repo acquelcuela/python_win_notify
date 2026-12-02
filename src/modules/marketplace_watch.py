@@ -98,6 +98,11 @@ def _fetch_yahoo_auction(keyword: str, options: dict | None = None) -> list[dict
         query["aucmaxprice"] = int(options["max_price"])
     if options.get("newest_first"):
         query.update({"s1": "new", "o1": "d"})
+    # store_only (2026-11-29): abatch=1 makes Yahoo return store listings
+    # only, so all 50 slots on the first page are stores instead of the few
+    # that survived the is_store filter below (that filter stays as a check).
+    if options.get("store_only"):
+        query["abatch"] = 1
     params = urllib.parse.urlencode(query)
     url = f"{YAHOO_AUCTION_SEARCH_URL}?{params}"
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})

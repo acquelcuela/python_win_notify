@@ -78,6 +78,7 @@
     },
     {
       "keyword": "ノートパソコン 16GB Windows11",
+      "enabled": false,
       "platforms": [
         "yahoo_auction"
       ],
@@ -104,6 +105,7 @@
     },
     {
       "keyword": "ノートパソコン 8GB Windows11",
+      "enabled": false,
       "platforms": [
         "yahoo_auction"
       ],
@@ -124,6 +126,40 @@
             "(?<![\\d.])8\\s*gb",
             "メモリ\\s*8\\s*g",
             "(?<![\\d.])8g(?!b)"
+          ]
+        }
+      ]
+    },
+    {
+      "keyword": "ノートPC用メモリ 16GB",
+      "platforms": [
+        "yahoo_auction"
+      ],
+      "min_price": 3000,
+      "max_price": 15000,
+      "newest_first": true,
+      "store_only": true,
+      "exclude": [
+        "ジャンク",
+        "ｼﾞｬﾝｸ",
+        "JUNK",
+        "動作未確認",
+        "デスクトップ",
+        "DESKTOP",
+        "288",
+        "Registered",
+        "サーバー",
+        "まとめ売り",
+        "DDR3",
+        "PC3",
+        "4枚"
+      ],
+      "tiers": [
+        {
+          "label": "◎ノート用 DDR4 8GB×2",
+          "regex": true,
+          "patterns": [
+            "^(?=.*(ddr4|pc4))(?=.*(ノート|so-?dimm|s\\.o\\.dimm|260\\s*(pin|ピン)|laptop))(?=.*((?<![\\d.])8\\s*gb\\s*[x×*]\\s*2|(?<![\\d.])8\\s*gb\\s*2\\s*枚|計\\s*16\\s*gb|2\\s*枚で\\s*16\\s*gb|16\\s*gb\\s*[(（]\\s*8\\s*gb))"
           ]
         }
       ]
