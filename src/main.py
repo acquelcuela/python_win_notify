@@ -69,6 +69,7 @@ MODULE_ORDER = [
     "claude_usage",
     "ana_mobile_data",
     "ana_mobile_data_mail",
+    "night_digest_mail",
     "note_draft_post",
     "radio_guest_check",
     "trade_review",
@@ -83,6 +84,8 @@ MODULE_ORDER = [
     "aws_archive_upload",
     "aws_archive_check",
     "aws_archive_upload_mail",
+    "dvd_mp4_convert",
+    "flac_aac_mirror",
 ]
 RUN_HISTORY_PATH = ROOT / "state" / "run_history.json"
 RUN_LOCK_PATH = ROOT / "state" / "batch.lock"
@@ -199,7 +202,9 @@ def parse_schedule_entries(raw_schedule=None) -> list[dict]:
             time_obj = time(hour=int(hour_text), minute=int(minute_text))
         except ValueError as exc:
             raise ValueError(f"Invalid schedule entry: '{time_str}'.") from exc
-        entries.append({"time": time_obj, "time_str": time_str, "days": days, "modules": modules})
+        defer_mail = bool(item.get("defer_mail")) if isinstance(item, dict) else False
+        entries.append({"time": time_obj, "time_str": time_str, "days": days, "modules": modules,
+                        "defer_mail": defer_mail})
 
     if not entries:
         raise ValueError("Schedule must contain at least one HH:MM entry.")
@@ -441,6 +446,20 @@ def resolve_modules_for_schedule(schedule_key: str | None) -> list[str]:
     return [name for name in MODULE_ORDER if module_enabled(name)]
 
 
+def schedule_defers_mail(schedule_key: str | None) -> bool:
+    """True when the matched slot has "defer_mail": true - its mails are
+    queued for night_digest_mail instead of sent (see mail_gmail.DEFER_ENV)."""
+    if not schedule_key:
+        return False
+    today_key = schedule_day_key(datetime.now(JST))
+    try:
+        entries = [e for e in parse_schedule_entries() if e["time_str"] == schedule_key and e["modules"] is not None]
+    except ValueError:
+        return False
+    entries.sort(key=lambda e: today_key not in e["days"])
+    return bool(entries and entries[0]["defer_mail"])
+
+
 def run_enabled_modules(schedule_key: str | None = None, only_modules: list[str] | None = None) -> None:
     selected_modules = only_modules if only_modules is not None else resolve_modules_for_schedule(schedule_key)
     module_status = {name: ("on" if name in selected_modules else "off") for name in MODULE_ORDER}
@@ -524,6 +543,11 @@ def main() -> int:
             os.environ["BATCH_SCHEDULE_KEY"] = schedule_key
         else:
             os.environ.pop("BATCH_SCHEDULE_KEY", None)
+        if schedule_defers_mail(schedule_key) and only_modules is None:
+            os.environ["MAIL_DEFER"] = "1"
+            logging.info("Mail deferred: this slot's mails go to the 22:00 night digest")
+        else:
+            os.environ.pop("MAIL_DEFER", None)
         run_enabled_modules(schedule_key=schedule_key, only_modules=only_modules)
     except Exception:
         logging.exception("Batch failed.")
