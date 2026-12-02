@@ -1,6 +1,6 @@
 DVD(VIDEO_TS)→MP4 変換バッチ 仕様書
 作成日: 2026-11-20
-状態: 仕様合意済み・未実装（実装開始はユーザーの号令待ち）
+状態: 実装済み・無効（2026-11-24）。modules/dvd_mp4_convert.py。号令が出たら有効にし、毎晩 23:30 開始
 参考: flac_aac_mirror_spec_20261120.txt
 
 ■ 目的
@@ -126,3 +126,32 @@ Q5. 変換の単位
     回答: VOB 単位ではなく DVD 作品単位にする。長いライブなどは VOB の途中で
           映像が切れているかもしれないため。
     補足: 最初からこの方式で設計済み。HandBrake が VOB をつないで1本の MP4 にする。
+
+■ 実装時の記録（2026-11-23）
+- HandBrakeCLI 1.11.2 を winget で導入（コマンド名の別名は作られなかったので、
+  %LOCALAPPDATA%\Microsoft\WinGet\Packages\HandBrake.HandBrake.CLI_...\HandBrakeCLI.exe を直接使う）
+- 3つの元フォルダに .dvd_root を置いた
+- 全36枚をスキャン（run_dvd_mp4_scan.bat で再実行できる）。--main-feature はどの DVD でも一番長いタイトルを選んだ
+- Q6. 本編が複数タイトルに分かれている DVD（GALAXY_ANGEL2_01、ダブル・ドラム・パフォーマンス2）
+    回答: 5分以上のタイトルをそれぞれ別の MP4（<DVD名>_t01.mp4 …）にする。
+          ただしあまり見ないので優先度は低い → ほかの DVD が全部終わってから最後に変換する。
+          対象は config.local.json の dvd_mp4_convert.split_titles に書く。
+- Q7. 本編以外の5分以上の特典らしいタイトル（ARIA OVA、BON-BON BLANCO、AI など）
+    回答: 本編だけ（変換しない）
+- 試し変換: GARNET CROW - le5 eme anniversaire DISC1of1（39分）→ 32分で変換、435MB（元 2.6GB）。
+  720x480・チャプターあり・AAC 256kbps、インターレース解除が効いていることを確認
+- 見込み: 全体の本編はおよそ38時間分。この速さだと 5晩くらい
+- 2回失敗した DVD は以後飛ばす（state/dvd_mp4_convert.json の failures から消すとやり直す）
+
+■ 変更（2026-11-24）
+- 11/23 の夜、号令の前に有効にしてしまい 20枚（8.5GB）を変換した。ユーザーの指示で MP4 は全部削除。
+  無効（modules.dvd_mp4_convert = false）に戻した。
+- 変換する DVD はフォルダ分けで決める（全部を変換する必要はないため）:
+  - input_dir（変換したい DVD を入れるフォルダ）の中で、VIDEO_TS を持つフォルダ（深さは自由）を DVD 1枚とする
+  - 出力: output_dir\<input_dir からの相対パス>.mp4
+    例: input_dir\anime\KASIMASI_01\VIDEO_TS → output_dir\anime\KASIMASI_01.mp4
+  - 目印ファイル .dvd_root は input_dir の直下に1つ置く（元の3フォルダに置いたものは削除した）
+- 環境ごとの情報（input_dir / output_dir / split_titles）はコミットしない config.local.json に書く。
+  split_titles は DVD のフォルダ名だけで指定できる
+- 元の DVD がなくなった MP4 の通知はやめた（変換済みの DVD を input_dir の外に移す使い方になるため）
+- 夜間 23:30 に起動する作りはそのまま。号令が出たら modules.dvd_mp4_convert を true にする

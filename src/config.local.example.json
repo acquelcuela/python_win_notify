@@ -22,5 +22,10 @@
     "followed_programs": [
       "番組名／放送局 放送時間"
     ]
+  },
+  "dvd_mp4_convert": {
+    "input_dir": "<変換したいDVDフォルダを入れるフォルダ。.dvd_root を置く>",
+    "output_dir": "<MP4の出力先>",
+    "split_titles": ["<タイトルごとに分けてMP4にするDVDのフォルダ名>"]
   }
 }
